@@ -16,11 +16,16 @@ initModel(
   slurmQOS = NULL,
   tasksPerNode = NULL,
   timeLimit = NULL,
-  tasks32 = FALSE
+  tasks32 = FALSE,
+  .settingsPath = NULL
 )
 }
 \arguments{
-\item{config}{run configurations}
+\item{config, }{name of a run config or path to a config file (anything that
+[readConfig] can understand). If you pass more than one config, they are
+treated as a cascade: BRICK will check if the respective runs will depend
+on one another and start them in the respective order, potentially waiting
+with some configs for other runs to finish first.}
 
 \item{path}{character vector with folders to run the model in}
 
@@ -56,6 +61,9 @@ BRICK-internal config folder is used.}
 \item{timeLimit}{character, time limit of the slurm job given in the format hh:mm:ss}
 
 \item{tasks32}{boolean whether or not the SLURM run should be with 32 tasks}
+
+\item{.settingsPath}{character, path to bundle settings file. Internal
+argument. Do not set manually!}
 }
 \value{
 path (invisible)
@@ -68,5 +76,5 @@ This function creates the run folder with the necessary config and gams files.
 It then either calls the function to start the model directly or passes the model to SLURM.
 }
 \author{
-Ricarda Rosemann
+Ricarda Rosemann, Robin Hasse
 }

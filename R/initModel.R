@@ -5,9 +5,13 @@
 #' This function creates the run folder with the necessary config and gams files.
 #' It then either calls the function to start the model directly or passes the model to SLURM.
 #'
-#' @author Ricarda Rosemann
+#' @author Ricarda Rosemann, Robin Hasse
 #'
-#' @param config run configurations
+#' @param config, name of a run config or path to a config file (anything that
+#'   [readConfig] can understand). If you pass more than one config, they are
+#'   treated as a cascade: BRICK will check if the respective runs will depend
+#'   on one another and start them in the respective order, potentially waiting
+#'   with some configs for other runs to finish first.
 #' @param path character vector with folders to run the model in
 #' @param configFolder character, directory to search for configs. If NULL, the
 #'   BRICK-internal config folder is used.
@@ -32,6 +36,8 @@
 #' @param tasksPerNode numeric, number of tasks per node to be requested
 #' @param timeLimit character, time limit of the slurm job given in the format hh:mm:ss
 #' @param tasks32 boolean whether or not the SLURM run should be with 32 tasks
+#' @param .settingsPath character, path to bundle settings file. Internal
+#'   argument. Do not set manually!
 #' @returns path (invisible)
 #'
 #' @importFrom pkgload is_dev_package
@@ -48,12 +54,67 @@ initModel <- function(config = NULL,
                       slurmQOS = NULL,
                       tasksPerNode = NULL,
                       timeLimit = NULL,
-                      tasks32 = FALSE) {
+                      tasks32 = FALSE,
+                      .settingsPath = NULL) {
 
   if (!dir.exists(outputFolder)) {
     dir.create(outputFolder)
   }
 
+  # Multiple scenarios ---------------------------------------------------------
+
+
+  if (!.isConfig(config) &&
+        (length(path) > 1 || is.list(path) || length(config) > 1 || is.list(config))) {
+
+    return(invisible(
+      if (all(.isFALSE(restart))) {
+        ## model cascade ====
+        cascade <- if (.isCascade(config)) {
+          config
+        } else {
+          makeCascade(config, configFolder)
+        }
+        Map(function(.config) {
+          initModel(config = .config,
+                    path = path,
+                    configFolder = configFolder,
+                    outputFolder = outputFolder,
+                    references = references,
+                    runReporting = runReporting,
+                    sendToSlurm = sendToSlurm,
+                    slurmQOS = slurmQOS,
+                    tasksPerNode = tasksPerNode,
+                    timeLimit = timeLimit,
+                    tasks32 = tasks32,
+                    .settingsPath = .settingsPath)
+        },
+        .config = cascade
+        )
+      } else if (all(!.isFALSE(restart))) {
+        ## independent restarts ====
+        Map(function(.path, .restart) {
+          initModel(path = .path,
+                    configFolder = configFolder,
+                    outputFolder = outputFolder,
+                    references = references,
+                    restart = .restart,
+                    runReporting = runReporting,
+                    sendToSlurm = sendToSlurm,
+                    slurmQOS = slurmQOS,
+                    tasksPerNode = tasksPerNode,
+                    timeLimit = timeLimit,
+                    tasks32 = tasks32,
+                    .settingsPath = .settingsPath)
+        },
+        .path = path,
+        .restart = restart
+        )
+      } else {
+        stop("Don't initialise restarts and new runs at the same time.")
+      }
+    ))
+  }
 
 
   # Determine whether to send to SLURM -----------------------------------------
@@ -100,14 +161,13 @@ initModel <- function(config = NULL,
               "recreate and reweight matching if applicable, and use output gdx as starting point if existent.")
       restart <- c("copyGams", "createInput", "createMatching", "reweightMatching", "useAsStart")
     }
-    write.csv2(data.frame(restart = restart), file.path(path, "config", "restartOptions.csv"))
 
     if (!is.null(config)) {
       warning("You passed a config in a restart run. ",
-              "This config will be ignored and the existing config in 'config/config_COMPILED.yaml' will be used.")
+              "This config will be ignored and the existing config in 'config/", CONFIG_COMPILED, "' will be used.")
     }
 
-    cfg <- readConfig(config = file.path(path, "config", "config_COMPILED.yaml"),
+    cfg <- readConfig(config = file.path(path, "config", CONFIG_COMPILED),
                       configFolder = configFolder,
                       readDirect = TRUE)
     title <- cfg[["title"]]
@@ -121,7 +181,7 @@ initModel <- function(config = NULL,
       stop("You passed an existing path, but did not set this as a restart run.")
     }
 
-    cfg <- if (is.list(config)) {
+    cfg <- if (.isConfig(config)) {
       config
     } else {
       readConfig(config = config,
@@ -136,6 +196,13 @@ initModel <- function(config = NULL,
 
     createRunFolder(path, cfg)
   }
+
+
+
+  # Save function arguments ----------------------------------------------------
+
+  args <- as.list(environment(), all.names = TRUE)[names(formals(initModel))]
+  yaml::write_yaml(args, file.path(path, "config", INIT_ARGS))
 
 
 
@@ -163,7 +230,7 @@ initModel <- function(config = NULL,
     cfg[["startingPoint"]] <- file.path(path, "output.gdx")
     message("Using the output-gdx of the restarted run as starting point.")
   }
-  copyInitialGdx(path, cfg[["startingPoint"]])
+  copyInitialGdx(path, cfg[["startingPoint"]], outputFolder)
 
   copyHistoryGdx(path, outputFolder, cfg)
 
