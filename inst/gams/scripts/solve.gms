@@ -22,7 +22,7 @@ $else.sequentialRen
   q_renovationHS
 $endif.sequentialRen
 $ifthen.notFixedBuildings not "%FIXEDBUILDINGS%" == "TRUE"
-  q_housingDemand
+  q_floorDemand
   q_buildingLifeTime
 $endif.notFixedBuildings
 $ifthen.shell not "%ignoreShell%" == "TRUE"
@@ -67,7 +67,7 @@ $else.sequentialRen
   q_specCostRen  
 $endif.sequentialRen
 $ifthen.notFixedBuildings not "%FIXEDBUILDINGS%" == "TRUE"
-  q_housingDemand
+  q_floorDemand
   q_buildingLifeTime
 $endif.notFixedBuildings
 $ifthen.shell not "%ignoreShell%" == "TRUE"
@@ -109,7 +109,8 @@ $else.sequentialRen
   q_flowVariationRen
 $endif.sequentialRen
 $ifthen.notFixedBuildings not "%FIXEDBUILDINGS%" == "TRUE"
-  q_housingDemand
+  q_floorDemand
+  q_stockDeviation
   q_buildingLifeTime !! TODO: make this a matching target, not a hard constraint
 $endif.notFixedBuildings
 $ifthen.shell not "%ignoreShell%" == "TRUE"

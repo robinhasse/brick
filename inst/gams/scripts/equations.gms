@@ -534,13 +534,10 @@ q_stockBal3(q,bs,hs,vin,subs,t)$vinExists(t,vin)..
 * calculation of floor space demand
 * TODO: move this calculation to mredgebuildings
 
-q_housingDemand(subs(reg,loc,typ,inc),ttot)..
+q_floorDemand(subs(reg,loc,typ,inc),ttot)..
   p_population(subs,ttot) * p_floorPerCap(subs,ttot)
-$ifthen.matching "%RUNTYPE%" == "matching"
+  + v_slackFloorDemand(subs,ttot)
   =e=
-$else.matching
-  =l=
-$endif.matching
   sum(state,
     sum(vinExists(ttot,vin),
       v_stock("area",state,vin,subs,ttot)
@@ -888,6 +885,19 @@ q_flowVariationDem(q,state,subs,t)$(ord(t) gt 2)..
 
 
 
+*** surplus floor space --------------------------------------------------------
+
+* minimise stock of floor space beyond demand
+
+q_stockDeviation..
+  v_stockDeviation
+  =e=
+  sum((subs,ttot),
+    sqr(v_slackFloorDemand(subs,ttot))
+  )
+;
+
+
 *** minimum technology replacement ---------------------------------------------
 
 * deviation from replacement according to life time
@@ -934,6 +944,9 @@ q_matchingObj..
   +
   p_slackRenWeight
   * v_replacementDeviation
+  +
+  p_slackFloorDemandWeight
+  * v_stockDeviation
 ;
 
 

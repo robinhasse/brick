@@ -179,6 +179,7 @@ $ifthen.matching "%RUNTYPE%" == "matching"
 
 p_flowVariationWeight = 7E3;
 p_slackRenWeight = 1E4;
+p_slackFloorDemandWeight = 1E3;
 
 * p_refValsMed(reference,reg) = 1;  !! TODO: remove or rewrite normalisation of references
 

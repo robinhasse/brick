@@ -57,6 +57,7 @@ p_repyRenCorrectQCP(solveinfo)                 "model and solver summary: renCor
 
 p_flowVariationWeight               "weight of flow variation in matching objective"
 p_slackRenWeight                    "weight of building shell and heating system replacement slack in matching objective"
+p_slackFloorDemandWeight            "weight of floor space slack in matching objective"
 
 p_refVals(reference,refVar,region,ttot) "reference values to match"
 p_refValsMed(reference,region)          "median non-zero reference value to normalise deviations"
@@ -93,8 +94,12 @@ v_statusQuoPref(region,loc,typ,inc,ttot)              "status quo preference whe
 v_slackRenBS(bs,vin,region,loc,typ,inc,ttot) "difference between actual and min required building shell replacement"
 v_slackRenHS(hs,vin,region,loc,typ,inc,ttot) "difference between actual and min required heating system replacement"
 
+v_slackFloorDemand(region,loc,typ,inc,ttot) "difference between actual and min required stock of floor space [million m2]"
+
 $ifthen.matching "%RUNTYPE%" == "matching"
 v_replacementDeviation "total deviation from technology replacement according to life time"
+v_stockDeviation       "total deviation of stock from floor space demand"
+
 
 v_flowVariationTot                              "total 2nd order temporal variation of flows"
 v_refVals(reference,refVar,region,t)            "model variable values at reference aggregation"
@@ -202,7 +207,7 @@ q_stockBalPrev(qty,bs,hs,vin,region,loc,typ,inc,ttot)       "building stock bala
 q_stockBal1(qty,bs,hs,vin,region,loc,typ,inc,ttot)          "building stock balance: flows from previous stock into building shell retrofit"
 q_stockBal2(qty,bs,hs,vin,region,loc,typ,inc,ttot)          "building stock balance: flows from building shell retrofit into heating system replacement"
 q_stockBal3(qty,bs,hs,vin,region,loc,typ,inc,ttot)          "building stock balance: flows from heating system replacement into next stock"
-q_housingDemand(region,loc,typ,inc,ttot)                    "demand for floor space"
+q_floorDemand(region,loc,typ,inc,ttot)                    "demand for floor space"
 q_buildingLifeTime(qty,bs,hs,vin,region,loc,typ,inc,ttot)   "minimum demolition from builing life time"
 q_lifeTimeBS(qty,bs,vin,region,loc,typ,inc,ttot)            "minimum renovation from building shell life time"
 q_lifeTimeHS(qty,hs,vin,region,loc,typ,inc,ttot)            "minimum renovation from heating system life time"
@@ -221,6 +226,7 @@ q_minDivRenHS(bs,hsr,bsr,hsr,vin,region,loc,typ,inc,t) "minimum heating system d
 q_maxRenRate(region,ttot) "Maximum renovation rate"
 
 q_replacementDeviation "total deviation from technology replacement according to life time"
+q_stockDeviation       "total deviation of stock from floor space demand"
 
 
 q_flowVariationTot                                            "total temporal variation of flows"

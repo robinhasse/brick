@@ -53,6 +53,11 @@ v_slackRenBS.lo(bs,vin,subs,ttot) = 0;
 v_slackRenHS.lo(hs,vin,subs,ttot) = 0;
 
 
+*** surplus floor space
+
+v_slackFloorDemand.lo(subs,ttot) = 0;
+
+
 *** boiler ban
 
 v_renovationHS.fx(qty,bs,hs,hs2,vin,region,loc,typ,inc,t)$(hsBan("renovation",region,t,hs2) and vinExists(t,vin)) = 0;
